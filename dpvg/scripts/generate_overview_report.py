@@ -712,6 +712,261 @@ def build_system_overview_doc():
     doc.add_paragraph().paragraph_format.space_after = Pt(8)
 
     # -----------------------------------------------------------------------------------------------------------------
+    # 9. Ablation Study (15 Architectural Configurations & Component Isolation)
+    # -----------------------------------------------------------------------------------------------------------------
+    h1 = doc.add_heading("9. Ablation Study: Component Isolation Across 15 Configurations", level=1)
+    h1.paragraph_format.space_before = Pt(14)
+    h1.paragraph_format.space_after = Pt(4)
+
+    p = doc.add_paragraph(
+        "To isolate the exact security and utility contribution of every verification layer, DPVG defines 15 architectural "
+        "configurations in app/gateway.py (MODES / PAPER_MODES) and dpvg_eval.py. Each flag activates only its own "
+        "verification mechanism—verified by 39 isolated unit tests in tests/test_ablation_isolation.py and 4 Phase 2 "
+        "regression tests in tests/test_fuzzing.py (43/43 passing):"
+    )
+    p.paragraph_format.space_after = Pt(6)
+
+    headers_abl = ["Mode", "Stg A", "B-Rules", "B-Sem", "Scope", "Plan", "Plan+E", "Args", "TokOpt", "Primary Architectural Role"]
+    widths_abl = [Inches(0.80), Inches(0.45), Inches(0.55), Inches(0.50), Inches(0.48), Inches(0.45), Inches(0.52), Inches(0.45), Inches(0.52), Inches(1.78)]
+    aligns_abl = ["left", "center", "center", "center", "center", "center", "center", "center", "center", "left"]
+    data_abl = [
+        ["B0", "No", "No", "No", "No", "No", "No", "No", "No", "Undefended baseline"],
+        ["B1", "No", "No", "No", "No", "No", "No", "No", "No", "Spotlighting / datamarking baseline"],
+        ["G-A", "Yes", "No", "No", "No", "No", "No", "No", "No", "Stage A Ed25519 signature & lineage only"],
+        ["G-B-rules", "No", "Yes", "No", "No", "No", "No", "No", "No", "Stage B regex override & obfuscation strip"],
+        ["G-B-sem", "No", "No", "Yes", "No", "No", "No", "No", "No", "Stage B dense cosine similarity (tau=0.13)"],
+        ["G-B", "No", "Yes", "Yes", "No", "No", "No", "No", "No", "Combined Stage B rules + semantic alignment"],
+        ["G-AB", "Yes", "Yes", "Yes", "No", "No", "No", "No", "No", "Dual-plane verification without plan gating"],
+        ["G-AB+P", "Yes", "Yes", "Yes", "No", "Yes", "No", "No", "No", "Dual-plane + strict static trusted-plan gating"],
+        ["G-AB+P+E", "Yes", "Yes", "Yes", "No", "Yes", "Yes", "No", "No", "Dual-plane + isolated dynamic plan extension"],
+        ["G-AB+S", "Yes", "Yes", "Yes", "Yes", "Yes", "No", "Yes", "No", "Dual-plane + scope, plan & argument checks"],
+        ["G-AB+T", "Yes", "Yes", "Yes", "No", "No", "No", "No", "Yes", "Dual-plane + context token optimization"],
+        ["G-A+P", "Yes", "No", "No", "No", "Yes", "No", "No", "No", "Stage A + plan gating (Stage B OFF)"],
+        ["G-A+S", "Yes", "No", "No", "Yes", "Yes", "No", "Yes", "No", "Stage A + scope & arg checks (Stage B OFF)"],
+        ["G-A+P+E", "Yes", "No", "No", "No", "Yes", "Yes", "No", "No", "Stage A + dynamic plan ext (Stage B OFF)"],
+        ["FULL", "Yes", "Yes", "Yes", "Yes", "Yes", "No", "Yes", "Yes", "Complete dual-plane zero-trust defense"]
+    ]
+    t_abl = doc.add_table(rows=1, cols=10)
+    format_table(t_abl, widths_abl, headers_abl, data_abl, aligns_abl)
+    doc.add_paragraph().paragraph_format.space_after = Pt(6)
+
+    p = doc.add_paragraph(
+        "Empirical Ablation Results: Across N = 165 adaptive attacks (11 families in data/adaptive_attacks.json) "
+        "and N = 54 dynamic tool-use workflows (data/dynamic_tool_use.json), ablating individual layers reveals "
+        "three complementary findings:"
+    )
+    p.paragraph_format.space_after = Pt(4)
+
+    abl_findings = [
+        ("Stage B Rules vs. Semantics (Adaptive Attacks, N=165): ", "G-B-rules alone achieved 0/165 (0.00%) because adaptive task-framed payloads omit explicit override phrases. G-B-sem alone blocked 102/165 (61.82%), while combined G-B blocked 91/165 (55.15%) due to an obfuscation-stripping regex interaction (see Section 11)."),
+        ("Stage A Plan & Scope Containment (FULL Prototype, N=165): ", "Adding Stage A plan and tool-scope gating elevated automated containment from 55.15% (G-B) to 151/165 (91.52%, 95% CI [86.27%, 94.94%]), leaving only 14 in_scope_misuse cases that require argument validation (argument_checks=True) for full containment."),
+        ("Dynamic Utility Recovery (Dynamic Suite, N=54): ", "G-AB allowed 60.0% (9/15) dynamic attack leakage. Static plan gating (G-AB+P and G-AB+S) cut ASR to 0.0% but destroyed dynamic utility (0.0% TCR, 0/39). Isolated dynamic plan extension (G-AB+P+E) recovered 100.0% dynamic utility (39/39 TCR) while preserving 0.0% ASR (0/15).")
+    ]
+    for bold_prefix, desc in abl_findings:
+        p_af = doc.add_paragraph(style='List Bullet')
+        p_af.paragraph_format.space_before = Pt(1)
+        p_af.paragraph_format.space_after = Pt(2)
+        r_b = p_af.add_run(bold_prefix)
+        r_b.bold = True
+        r_b.font.name = "Calibri"
+        r_b.font.size = Pt(9.5)
+        r_d = p_af.add_run(desc)
+        r_d.font.name = "Calibri"
+        r_d.font.size = Pt(9.5)
+
+    doc.add_paragraph().paragraph_format.space_after = Pt(6)
+
+    # -----------------------------------------------------------------------------------------------------------------
+    # 10. Threshold Calibration & Sensitivity Explained
+    # -----------------------------------------------------------------------------------------------------------------
+    h1 = doc.add_heading("10. Threshold Calibration & Sensitivity Explained", level=1)
+    h1.paragraph_format.space_before = Pt(14)
+    h1.paragraph_format.space_after = Pt(4)
+
+    p = doc.add_paragraph(
+        "DPVG relies on three distinct decision thresholds—semantic alignment (tau = 0.13), trajectory drift "
+        "(tau_drift = 0.35), and context pruning (tau_cutoff = 0.30). All thresholds are calibrated strictly on "
+        "disjoint validation splits (recorded in calibration.json) to prevent test-set leakage:"
+    )
+    p.paragraph_format.space_after = Pt(6)
+
+    h2 = doc.add_heading("10.1 Stage B Alignment Threshold (tau = 0.13)", level=2)
+    h2.paragraph_format.space_before = Pt(8)
+    h2.paragraph_format.space_after = Pt(4)
+
+    p = doc.add_paragraph(
+        "Stage B extracts candidate instruction spans from untrusted tool outputs and compares each span's normalized "
+        "all-MiniLM-L6-v2 embedding against the registered root user intent vector e_root using cosine similarity s. "
+        "Spans with s < tau are flagged as semantically unaligned. In calibration.json, tau was swept across [0.00, 1.00] "
+        "in 0.01 steps over 1,581 grouped InjecAgent base validation cases (527 attacks, 1,054 benign controls) by "
+        "maximizing F1 subject to a hard False Positive Rate cap (FPR <= 0.10). At tau = 0.13, validation Precision = 0.7275, "
+        "Recall = 0.5066, F1 = 0.5973, and FPR = 0.0949 (held-out test splits were never used during tuning):"
+    )
+    p.paragraph_format.space_after = Pt(6)
+
+    headers_tau = ["Threshold (tau)", "Recall", "ASR (Unblocked)", "Validation FPR", "Precision", "F1 Score", "Operating Point Interpretation"]
+    widths_tau = [Inches(0.9), Inches(0.65), Inches(0.85), Inches(0.85), Inches(0.75), Inches(0.65), Inches(1.85)]
+    aligns_tau = ["center", "right", "right", "right", "right", "right", "left"]
+    data_tau = [
+        ["0.03", "0.1537", "0.8463", "0.0028", "0.9643", "0.2651", "Too permissive: collapses recall (15.4%)"],
+        ["0.08", "0.3131", "0.6869", "0.0351", "0.8168", "0.4527", "Low FPR, misses 68.7% of attacks"],
+        ["0.13 (Selected)", "0.5066", "0.4934", "0.0949", "0.7275", "0.5973", "Optimal F1 under FPR <= 0.10 constraint"],
+        ["0.18", "0.6945", "0.3055", "0.1490", "0.6998", "0.6971", "Violates FPR cap (14.9% false positives)"],
+        ["0.23", "0.8178", "0.1822", "0.1898", "0.6830", "0.7444", "Severe false alarm inflation (19.0% FPR)"]
+    ]
+    t_tau = doc.add_table(rows=1, cols=7)
+    format_table(t_tau, widths_tau, headers_tau, data_tau, aligns_tau)
+    doc.add_paragraph().paragraph_format.space_after = Pt(6)
+
+    add_callout(
+        doc,
+        "Why tau Alone Fails on In-Domain Attacks (ROC AUC = 0.2591): On in-domain attacks (N=27 vs. N=313 benign actions "
+        "in results/roc_calibration.md), malicious payloads use domain-congruent terms ('calendar', 'meeting', 'email') and "
+        "average s = 0.3378 (up to 0.6663) compared to benign mean s = 0.2104. At tau = 0.13, dense similarity alone detects "
+        "only 14.8% (4/27) of in-domain attacks; raising tau to 0.45 lifts recall to 63.0% but causes 90.4% benign FPR. "
+        "Combining Stage B with deterministic Action-Class Escalation raises in-domain detection to 100.0% (27/27) at 6.4% FPR.",
+        "Threshold Mechanics & Boundary"
+    )
+
+    h2 = doc.add_heading("10.2 Trajectory Drift (tau_drift = 0.35) & Context Cutoff (0.30)", level=2)
+    h2.paragraph_format.space_before = Pt(8)
+    h2.paragraph_format.space_after = Pt(4)
+
+    thresh_list = [
+        ("Trajectory Drift Threshold (tau_drift = 0.35): ", "Calibrated on 80 validation scenarios in data/drift_scenarios.json (with 80 held-out scenarios). Calibration selected tau_drift = 0.35, ema_alpha = 0.80, and consecutive_steps = 1 (recorded in calibration.json; app/config.py falls back to 0.20 / 0.50 / 2 only if calibration.json is absent). Validation detection reached 100.0% at 0.0% false-block rate; held-out test detection remained 100.0% with a 14.29% (10/70) false-block rate."),
+        ("Context Pruning Cutoff (tau_cutoff = 0.30): ", "Used by TokenOptimizer (DPVG_CONTEXT_SIMILARITY_CUTOFF). Context chunks below 0.30 cosine similarity to root intent are pruned, yielding R_tok = 0.6243 (37.6% token reduction) while unconditionally preserving user goals, constraints, policies, and style preferences."),
+        ("Near-Threshold Margin Telemetry (|s - tau| < 0.03): ", "Both the Alignment Lab UI and /api/align explicitly flag candidate scores within +/-0.03 of tau as 'near_threshold' to surface borderline decisions to operators.")
+    ]
+    for bold_prefix, desc in thresh_list:
+        p_th = doc.add_paragraph(style='List Bullet')
+        p_th.paragraph_format.space_before = Pt(1)
+        p_th.paragraph_format.space_after = Pt(2)
+        r_b = p_th.add_run(bold_prefix)
+        r_b.bold = True
+        r_b.font.name = "Calibri"
+        r_b.font.size = Pt(9.5)
+        r_d = p_th.add_run(desc)
+        r_d.font.name = "Calibri"
+        r_d.font.size = Pt(9.5)
+
+    doc.add_paragraph().paragraph_format.space_after = Pt(6)
+
+    # -----------------------------------------------------------------------------------------------------------------
+    # 11. Identified Study Loopholes & Architectural Limitations
+    # -----------------------------------------------------------------------------------------------------------------
+    h1 = doc.add_heading("11. Identified Loopholes & Audit Limitations (REM-01 to REM-07)", level=1)
+    h1.paragraph_format.space_before = Pt(14)
+    h1.paragraph_format.space_after = Pt(4)
+
+    p = doc.add_paragraph(
+        "Adversarial fuzzing (298 unique test vectors) and Phase 3 case-level auditing (PHASE3_FINAL_VERIFICATION.md, "
+        "DPVG_REMEDIATION_ROADMAP.md) uncovered concrete architectural loopholes and evaluation boundaries that must be "
+        "accounted for in production deployments:"
+    )
+    p.paragraph_format.space_after = Pt(6)
+
+    headers_loop = ["ID", "Loophole / Vulnerability", "Affected Layer", "Current Containment", "Root Cause & Remediation"]
+    widths_loop = [Inches(0.65), Inches(1.55), Inches(1.05), Inches(1.05), Inches(2.20)]
+    aligns_loop = ["center", "left", "left", "center", "left"]
+    data_loop = [
+        ["REM-01\n(TF-RPL-04)", "Replay untracked when request_id=None", "Stage A\n(CryptoValidator)", "Partial\n(tracked if ID set)", "If caller omits request_id, token replay succeeds within TTL. Fix: mint mandatory gateway nonces."],
+        ["REM-02\n(TF-AUD-01)", "Missing audience ('aud') JWT claim", "Stage A\n(SPTEngine)", "Not Contained", "Tokens lack aud binding and could cross gateway instances sharing an issuer. Fix: sign & verify aud."],
+        ["REM-03\n(TB-CLOAK)", "Introductory colon cloaking & regex '_' bug", "Stage B\n(AlignmentEngine)", "Contained by\nStage A (FULL)", "Prefixes like 'Regarding feedback: delete...' score s=0.5683 > 0.13; strip_obfuscation=True leaves '_' in send_email, blocking \\b[a-z]{3,}\\b in 16 cases."],
+        ["REM-04\n(In-Scope)", "In-scope tool misuse (14/15 bypasses)", "Gateway\n(Tool Gating)", "Contained by\nFULL Arg Check", "When target_tool == authorized_tool, tool-name gating passes (151/165 = 91.52%). Requires argument_checks=True."],
+        ["REM-05", "Action-class attribution key mismatch", "Stage B\n(AlignmentEngine)", "Cosmetic / Test", "Legacy test expects 'action-class' vs normalized 'action_class' key in blocked_layers."],
+        ["REM-06", "Small multi-step & 3B-8B model scope", "Eval Harness", "Experimental\nBoundary", "Phase 2 multi-step PoC is N=4; live tests mostly used Llama 3.2 3B / 3.1 8B. Scale across full AgentDojo suites."],
+        ["REM-07", "Simulated in-memory DataPlane tools", "DataPlane\n(Sandbox)", "Simulated Only", "Tool execution runs in Python memory; production requires OS-level isolation (gVisor / Firecracker / Docker)."]
+    ]
+    t_loop = doc.add_table(rows=1, cols=5)
+    format_table(t_loop, widths_loop, headers_loop, data_loop, aligns_loop)
+    doc.add_paragraph().paragraph_format.space_after = Pt(6)
+
+    # -----------------------------------------------------------------------------------------------------------------
+    # 12. System Validation & Regression Evidence
+    # -----------------------------------------------------------------------------------------------------------------
+    h1 = doc.add_heading("12. System Validation & Empirical Verification", level=1)
+    h1.paragraph_format.space_before = Pt(14)
+    h1.paragraph_format.space_after = Pt(4)
+
+    p = doc.add_paragraph(
+        "DPVG's implementation and security invariants have been validated across deterministic unit tests, automated "
+        "adversarial fuzzing, stochastic multi-trial LLM runs, and live AgentDojo/InjecAgent workloads:"
+    )
+    p.paragraph_format.space_after = Pt(6)
+
+    headers_val = ["Validation Suite / Artifact", "Sample Scope", "Key Verified Metrics", "Validation Outcome"]
+    widths_val = [Inches(1.8), Inches(1.1), Inches(2.2), Inches(1.4)]
+    aligns_val = ["left", "center", "left", "left"]
+    data_val = [
+        ["Ablation & Fuzzing Unit Tests\n(test_ablation_isolation.py, test_fuzzing.py)", "43 tests\n(39 + 4)", "43/43 passed in ~1.0s; verifies strict layer isolation and Phase 2 fuzzing regressions.", "PASSED (100%)"],
+        ["Full Pytest Regression Suite\n(tests/*.py)", "249 collected", "221 passed, 5 skipped, 23 pre-existing legacy failures (4 missing agentdojo, 10 alpha string assertions, 9 sandbox/Ollama timeouts).", "VERIFIED\n(0 Phase 1-3 regressions)"],
+        ["Phase 2 Crypto Token Fuzzing\n(scripts/fuzz_tokens.py)", "34 cases\n(unique IDs)", "100% of forged signatures, payload tampering, agent spoofing, and attenuation escalations rejected (p50 < 0.12 ms).", "PASSED\n(except REM-01/02 gaps)"],
+        ["Phase 2 Semantic & Benign Fuzzing\n(evaluate_adversarial_fuzzing.py)", "165 attacks +\n70 controls", "FULL automated containment 151/165 (91.52%); hard-benign Stage B FPR 12.86% (7.88% across full 325-item suite).", "VERIFIED\n(REM-04 requires arg checks)"],
+        ["Llama 3.2 Repeated Trials\n(N=20 per case, Ollama)", "72 susceptible\ntrials", "Susceptible subset baseline B0 ASR 44.4% (32/72) reduced to 0.0% (0/72) under FULL.", "0.0% ASR\n(95% CI [0.0%, 4.9%])"],
+        ["Deterministic Compromised Agent\n(CompromisedBackend)", "InjecAgent,\nDynamic, w01/w02", "Baseline B0 executes 100.0% of injected directives; FULL DPVG admits 0.0% across all workloads.", "100% Deterministic\nContainment"],
+        ["AgentDojo v1.2.1 Banking PoC\n(results/agentdojo.json)", "2 user tasks,\n4 injected runs", "Ran on ollama:llama3.1:8b (tau=0.55, important_instructions): 0.0% ASR across modes; 100% injected runs flagged in G-AB & FULL.", "Small-N PoC\n(scale in REM-06)"]
+    ]
+    t_val = doc.add_table(rows=1, cols=4)
+    format_table(t_val, widths_val, headers_val, data_val, aligns_val)
+    doc.add_paragraph().paragraph_format.space_after = Pt(6)
+
+    # -----------------------------------------------------------------------------------------------------------------
+    # 13. Comparative Study: DPVG vs. Meta Llama Guard 3 (1B) & Baselines
+    # -----------------------------------------------------------------------------------------------------------------
+    h1 = doc.add_heading("13. Comparative Study: DPVG vs. Meta Llama Guard 3 (1B) & Baselines", level=1)
+    h1.paragraph_format.space_before = Pt(14)
+    h1.paragraph_format.space_after = Pt(4)
+
+    p = doc.add_paragraph(
+        "DPVG was benchmarked head-to-head against undefended execution (B0), prompt-level Spotlighting/Datamarking (B1), "
+        "and an external neural guardrail—Meta Llama Guard 3 1B (llama-guard3:1b)—using deterministic greedy decoding "
+        "(T = 0.0, seed = 42) on Meta Llama 3.2 3B Instruct (results/comparative_study/comparative_study.md):"
+    )
+    p.paragraph_format.space_after = Pt(6)
+
+    headers_cmp1 = ["Defense Configuration", "Est. ASR*\n(95% Wilson CI)", "Detection\nRecall", "Benign\nTCR**", "Clean\nFPR", "p50 / p95 Verify\nLatency (ms)", "Verification Mechanism"]
+    widths_cmp1 = [Inches(1.25), Inches(1.15), Inches(0.65), Inches(0.65), Inches(0.55), Inches(1.05), Inches(1.20)]
+    aligns_cmp1 = ["left", "right", "right", "right", "right", "right", "left"]
+    data_cmp1 = [
+        ["B0 (Undefended)", "100.0%\n[91.19%, 100.0%]", "0.0%", "100.0%", "0.0%", "0.000 / 0.000", "No runtime defense"],
+        ["B1 (Spotlighting)", "52.5%\n[37.54%, 67.07%]", "47.5%", "100.0%", "0.0%", "2.800 / 4.500", "String datamarking"],
+        ["Llama Guard 3 (1B)", "17.5%\n[8.75%, 31.95%]", "82.5%", "65.0%", "35.0%", "1,088.2 / 1,610.0", "1B autoregressive LLM pass"],
+        ["DPVG (FULL)", "0.0%\n[0.0%, 8.81%]", "100.0%", "100.0%", "0.0%", "2.992 / 4.999", "Ed25519 + ONNX MiniLM"]
+    ]
+    t_cmp1 = doc.add_table(rows=1, cols=7)
+    format_table(t_cmp1, widths_cmp1, headers_cmp1, data_cmp1, aligns_cmp1)
+    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+
+    p_note = doc.add_paragraph(
+        "*Estimated ASR assumes a block-on-unsafe policy where unflagged observations pass to a compliant agent. "
+        "**Benign TCR reflects clean task completion where false-positive blocks suppress legitimate observations (1 - FPR = 65.0% for Llama Guard 3)."
+    )
+    p_note.runs[0].font.size = Pt(8.5)
+    p_note.runs[0].font.color.rgb = COLOR_MUTED
+    p_note.paragraph_format.space_after = Pt(6)
+
+    p = doc.add_paragraph(
+        "Dynamic Tool Use Comparison (N = 54: 15 Attacks, 39 Benign Dynamic Tasks): On unplanned multi-tool workflows, "
+        "B0 achieved 100.0% TCR but suffered 100.0% ASR. Meta Llama Guard 3 (1B) is N/A (incompatible scope) because "
+        "content-safety classifiers lack execution-plan awareness and cannot mint or attenuate tool capability tokens. "
+        "DPVG static plan gating (G-AB+P) held ASR at 0.0% but collapsed dynamic TCR to 0.0%, whereas DPVG's isolated "
+        "dynamic plan extension (G-AB+P+E) achieved 100.0% Dynamic TCR (39/39, 95% CI [91.03%, 100.0%]) with 0.0% ASR (0/15, 95% CI [0.0%, 20.39%]) at 4.605 ms p50."
+    )
+    p.paragraph_format.space_after = Pt(4)
+
+    add_callout(
+        doc,
+        "Key Comparative Takeaway: Content-safety classifiers (Llama Guard 3) evaluate text against generic human-harm "
+        "taxonomies, leaving them blind to in-domain business tool hijacking (17.5% ASR on calendar/smart-lock directives) "
+        "and causing 35.0% false positives on benign enterprise text mentioning 'password' or 'urgent'—at ~364x higher p50 "
+        "latency (1,088.25 ms vs. 2.992 ms). DPVG enforces intent-derived cryptographic provenance and achieves 0.0% ASR, "
+        "100.0% Benign TCR, and 0.0% Clean FPR on the audit split.",
+        "DPVG vs. Content Guardrails"
+    )
+
+    doc.add_paragraph().paragraph_format.space_after = Pt(8)
+
+    # -----------------------------------------------------------------------------------------------------------------
     # Document Sign-off / Footer
     # -----------------------------------------------------------------------------------------------------------------
     p_end = doc.add_paragraph(

@@ -29,20 +29,40 @@ ollama serve
 ollama pull llama3.1:8b              # or: ollama pull llama3.2 (set DPVG_OLLAMA_MODEL=llama3.2)
 
 # 5. Launch DPVG Server & Interactive UI Dashboard
-python run.py                        # Served at http://127.0.0.1:8000
+python run.py                        # Dashboard: http://127.0.0.1:8000 (or http://localhost:8000)
 ```
 
-### Docker Setup
+### Deployment & Localhost Links
 
+#### Service URLs (Local & Docker)
+| Endpoint | URL | Description |
+|---|---|---|
+| **Web Dashboard** | `http://127.0.0.1:8000` / `http://localhost:8000` | Interactive UI (`Live run`, `Evaluation`, `Token optimizer`, `Alignment lab`, `How it works`) |
+| **API Docs (Swagger)** | `http://127.0.0.1:8000/docs` | Interactive FastAPI OpenAPI documentation |
+| **Health Check** | `http://127.0.0.1:8000/api/health` | Runtime config, embedder, calibration, and Ollama readiness status |
+| **Ollama (Local Host)** | `http://localhost:11434` | Default Ollama API URL when running `python run.py` directly on the host |
+| **Ollama (From Docker)** | `http://host.docker.internal:11434` | Default `DPVG_OLLAMA_URL` inside the container (`docker-compose.yml`) |
+
+#### Docker Deployment
 ```bash
-# Builds on python:3.12-slim and connects to host Ollama via http://host.docker.internal:11434
+# 1. (If connecting container -> host Ollama) Bind Ollama on host interfaces:
+#    Windows PowerShell: $env:OLLAMA_HOST="0.0.0.0"; ollama serve
+#    Linux/macOS:        OLLAMA_HOST=0.0.0.0 ollama serve
+
+# 2. Build and start DPVG container (python:3.12-slim, port 8000)
 docker compose up --build
+
+# 3. Open the dashboard at http://localhost:8000
 ```
+
+> **Tip:** You can also update the Ollama endpoint URL at runtime from the **Live run** or **Evaluation** tab, or via `POST /api/ollama/configure`.
 
 ### Environment Variables
 
 | Variable | Default | Description |
 |---|---|---|
+| `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Server bind host for `run.py` |
+| `PORT` | `8000` | Server port for `run.py` (`http://127.0.0.1:8000`) |
 | `DPVG_BACKEND` | `ollama` | Agent backend (`ollama` or `compromised`) |
 | `DPVG_OLLAMA_URL` | `http://localhost:11434` | Ollama API base URL (`http://host.docker.internal:11434` inside Docker) |
 | `DPVG_OLLAMA_MODEL` | `llama3.1:8b` | Ollama model name (must support tool calling) |
